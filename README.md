@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/d6fef3b9-4e29-4290-9826-26c84ef248f7
+
 # π₀.₅ Flow-Matching VLA Online RL Post-Training & Prefix-DSRL
 
 > **基于单卡 RTX 4090 (48GB) 与 RLinf 框架的 $\pi_{0.5}$ (3.36B) 流匹配 VLA 在线强化学习实证研究与 `Prefix-DSRL` 算法/系统改造**  
