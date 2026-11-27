@@ -1,0 +1,168 @@
+actor:
+  critic_optim:
+    clip_grad: 10.0
+    lr: 0.0003
+    lr_scheduler: torch_constant
+  enable_offload: false
+  fsdp_config:
+    gradient_checkpointing: false
+    mixed_precision:
+      buffer_dtype: ${actor.model.precision}
+      param_dtype: ${actor.model.precision}
+      reduce_dtype: ${actor.model.precision}
+    sharding_strategy: no_shard
+    strategy: fsdp
+    use_orig_params: true
+  global_batch_size: 256
+  group_name: ActorGroup
+  micro_batch_size: 32
+  model:
+    add_q_head: true
+    add_value_head: false
+    model_path: /root/autodl-tmp/models/RLinf-Pi05-LIBERO-SFT
+    num_action_chunks: 5
+    num_steps: 3
+    openpi:
+      detach_critic_input: true
+      dsrl_action_noise_dim: 32
+      dsrl_hidden_dims:
+      - 128
+      - 128
+      - 128
+      dsrl_image_latent_dim: 64
+      dsrl_num_q_heads: 10
+      dsrl_state_dim: 8
+      dsrl_state_latent_dim: 64
+      noise_method: reinflow
+      task: dsrl
+      train_expert_only: true
+      use_dsrl: true
+      torch_compile: false
+      use_vlm_prefix: true
+      dsrl_prefix_latent_dim: 128
+    q_head_type: default
+  optim:
+    adam_beta1: 0.9
+    adam_beta2: 0.96
+    adam_eps: 1.0e-08
+    clip_grad: 3.5
+    lr: 0.0001
+  seed: 42
+  training_backend: fsdp
+algorithm:
+  actor_agg_q: mean
+  adv_type: embodied_sac
+  agg_q: mean
+  backup_entropy: false
+  bootstrap_type: standard
+  critic_actor_ratio: 1
+  critic_subsample_size: 0
+  entropy_tuning:
+    alpha_type: exp
+    initial_alpha: 0.1
+    optim:
+      clip_grad: 10.0
+      lr: 0.001
+      lr_scheduler: torch_constant
+    target_entropy: -16
+  entropy_type: token_level
+  filter_rewards: false
+  gamma: 0.999
+  group_size: 1
+  kl_penalty: kl
+  logprob_type: chunk_level
+  loss_agg_func: token-mean
+  loss_type: embodied_sac
+  normalize_advantages: false
+  replay_buffer:
+    auto_save: false
+    cache_size: 500
+    enable_cache: true
+    min_buffer_size: 10
+    sample_window_size: 500
+  reward_coef: 1.0
+  reward_type: chunk_level
+  rewards_lower_bound: 0.1
+  rewards_upper_bound: 0.9
+  target_update_freq: 1
+  target_update_type: all
+  tau: 0.005
+  train_actor_steps: 10
+  update_epoch: 200
+cluster:
+  component_placement:
+    env, rollout, actor: all
+  num_nodes: 1
+critic:
+  use_critic_model: false
+defaults:
+- env/libero_spatial@env.train
+- env/libero_spatial@env.eval
+- model/pi0_5@actor.model
+- hybrid_engines/fsdp@actor.fsdp_config
+- weight_syncer/patch_syncer@weight_syncer
+- override hydra/job_logging: stdout
+env:
+  enable_offload: false
+  eval:
+    auto_reset: true
+    group_size: 1
+    ignore_terminations: true
+    is_eval: true
+    max_episode_steps: 240
+    max_steps_per_rollout_epoch: 240
+    rollout_epoch: 5
+    specific_reset_id: null
+    total_num_envs: 4
+    use_ordered_reset_state_ids: true
+    use_rel_reward: false
+    use_step_penalty: true
+    video_cfg:
+      save_video: false
+      video_base_dir: ${runner.logger.log_path}/video/eval
+  group_name: EnvGroup
+  train:
+    auto_reset: false
+    max_episode_steps: 240
+    max_steps_per_rollout_epoch: 240
+    rollout_epoch: 1
+    specific_reset_id: null
+    total_num_envs: 4
+    use_ordered_reset_state_ids: true
+    use_rel_reward: false
+    use_step_penalty: true
+hydra:
+  output_subdir: null
+  run:
+    dir: .
+  searchpath:
+  - file://${oc.env:EMBODIED_PATH}/config/
+reward:
+  use_reward_model: false
+rollout:
+  collect_prev_infos: false
+  collect_transitions: true
+  enable_offload: false
+  group_name: RolloutGroup
+  model:
+    model_path: /root/autodl-tmp/models/RLinf-Pi05-LIBERO-SFT
+    precision: ${actor.model.precision}
+  pipeline_stage_num: 1
+  recompute_logprobs: false
+  rollout_backend: huggingface
+  unnorm_key: libero_10
+runner:
+  ckpt_path: null
+  logger:
+    experiment_name: libero_spatial_prefix_dsrl_pi05
+    log_path: ../results
+    logger_backends:
+    - tensorboard
+    project_name: rlinf
+  max_epochs: 80
+  max_steps: -1
+  only_eval: false
+  resume_dir: /root/autodl-tmp/RLinf/logs/20261124-18:38:54-libero_spatial_prefix_dsrl_pi05_4090/libero_spatial_prefix_dsrl_pi05/checkpoints/global_step_40
+  save_interval: 40
+  task_type: embodied
+  val_check_interval: 20

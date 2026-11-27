@@ -1,0 +1,87 @@
+defaults:
+- env/libero_spatial@env.eval
+- model/pi0_5@rollout.model
+- override hydra/job_logging: stdout
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+  searchpath:
+  - file://${oc.env:EMBODIED_PATH}/config/
+cluster:
+  num_nodes: 1
+  component_placement:
+    env, rollout: 0
+runner:
+  task_type: embodied_eval
+  only_eval: true
+  max_epochs: 1
+  max_steps: -1
+  val_check_interval: -1
+  save_interval: -1
+  resume_dir: null
+  ckpt_path: null
+  logger:
+    log_path: /root/autodl-tmp/logs/eval100_dsrl_vanilla
+    project_name: rlinf
+    experiment_name: eval100_dsrl_vanilla
+    logger_backends:
+    - tensorboard
+algorithm:
+  reward_type: chunk_level
+  logprob_type: chunk_level
+  entropy_type: token_level
+  group_size: 1
+env:
+  group_name: EnvGroup
+  enable_offload: false
+  eval:
+    rollout_epoch: 10
+    total_num_envs: 10
+    auto_reset: true
+    ignore_terminations: true
+    max_episode_steps: 240
+    max_steps_per_rollout_epoch: 240
+    is_eval: true
+    group_size: 1
+    specific_reset_id: null
+    use_ordered_reset_state_ids: true
+    video_cfg:
+      save_video: false
+      video_base_dir: ${runner.logger.log_path}/video/eval
+rollout:
+  group_name: RolloutGroup
+  rollout_backend: huggingface
+  recompute_logprobs: false
+  unnorm_key: libero_10
+  enable_offload: false
+  pipeline_stage_num: 1
+  collect_transitions: false
+  collect_prev_infos: false
+  model:
+    model_path: /root/autodl-tmp/models/RLinf-Pi05-LIBERO-SFT
+    precision: null
+    num_action_chunks: 5
+    num_steps: 3
+    add_value_head: false
+    add_q_head: true
+    q_head_type: default
+    openpi:
+      task: dsrl
+      use_dsrl: true
+      dsrl_state_dim: 8
+      dsrl_action_noise_dim: 32
+      dsrl_num_q_heads: 10
+      dsrl_image_latent_dim: 64
+      dsrl_state_latent_dim: 64
+      dsrl_hidden_dims:
+      - 128
+      - 128
+      - 128
+      train_expert_only: true
+      detach_critic_input: true
+      noise_method: reinflow
+      config_name: pi05_libero
+      torch_compile: false
+      use_vlm_prefix: false
+      dsrl_prefix_latent_dim: 128

@@ -1,0 +1,22 @@
+# Python / OS / IDE artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Model checkpoints & large binary dumps
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.tar.gz
+*.zip
+
+# Personal files (guard against accidental commits)
+*简历*
+*resume*.pdf
+*resume*.html
+photo.*
+bupt_logo.*

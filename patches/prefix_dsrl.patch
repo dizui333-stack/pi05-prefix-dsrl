@@ -1,0 +1,581 @@
+diff --git a/rlinf/data/schema/embodied_types.py b/rlinf/data/schema/embodied_types.py
+index 88abd8d5..84c891dc 100644
+--- a/rlinf/data/schema/embodied_types.py
++++ b/rlinf/data/schema/embodied_types.py
+@@ -44,6 +44,30 @@ from rlinf.utils.nested_dict_process import (
+     stack_list_of_dict_tensor,
+ )
+ 
++_PROMPT_BYTES_WIDTH = 256
++
++
++def encode_prompt_bytes(
++    descriptions: list[str] | tuple[str, ...], width: int = _PROMPT_BYTES_WIDTH
++) -> torch.Tensor:
++    """Pack per-env prompt strings into a uint8 tensor of shape ``[B, width]``."""
++    out = torch.zeros((len(descriptions), width), dtype=torch.uint8)
++    for i, text in enumerate(descriptions):
++        raw = str(text).encode("utf-8")[:width]
++        if raw:
++            out[i, : len(raw)] = torch.frombuffer(bytearray(raw), dtype=torch.uint8)
++    return out
++
++
++def decode_prompt_bytes(tensor: torch.Tensor) -> list[str]:
++    """Unpack a ``[B, width]`` uint8 tensor back into UTF-8 prompt strings."""
++    rows = tensor.detach().cpu().numpy()
++    prompts: list[str] = []
++    for row in rows:
++        nz = row.tobytes().rstrip(b"\x00")
++        prompts.append(nz.decode("utf-8", errors="replace"))
++    return prompts
++
+ # Source identity carried through the trajectory pipeline.
+ 
+ 
+@@ -836,9 +860,17 @@ class TrajectoryStep:
+             for key, value in current_obs.items()
+             if key != "task_descriptions"
+         }
++        if isinstance(current_obs.get("task_descriptions"), (list, tuple)):
++            self.curr_obs["prompt_bytes"] = encode_prompt_bytes(
++                current_obs["task_descriptions"]
++            )
+         self.next_obs = {
+             key: value for key, value in next_obs.items() if key != "task_descriptions"
+         }
++        if isinstance(next_obs.get("task_descriptions"), (list, tuple)):
++            self.next_obs["prompt_bytes"] = encode_prompt_bytes(
++                next_obs["task_descriptions"]
++            )
+ 
+     def add_reward(self, env_id: int, reward: torch.Tensor) -> None:
+         """Add one delayed reward to an environment in this step."""
+diff --git a/rlinf/models/embodiment/openpi/__init__.py b/rlinf/models/embodiment/openpi/__init__.py
+index 6b5d7c28..6306eb76 100644
+--- a/rlinf/models/embodiment/openpi/__init__.py
++++ b/rlinf/models/embodiment/openpi/__init__.py
+@@ -270,6 +270,12 @@ def get_model(cfg: Any, torch_dtype: Any = None) -> Any:
+                 OmegaConf.select(model_cfg, "dsrl_state_latent_dim", default=64)
+             ),
+             hidden_dims=tuple(int(x) for x in hidden),
++            use_vlm_prefix=bool(
++                OmegaConf.select(model_cfg, "use_vlm_prefix", default=False)
++            ),
++            prefix_latent_dim=int(
++                OmegaConf.select(model_cfg, "dsrl_prefix_latent_dim", default=128)
++            ),
+         )
+         model = Pi0DSRL(
+             pi0_config,
+diff --git a/rlinf/models/embodiment/openpi/tasks/dsrl.py b/rlinf/models/embodiment/openpi/tasks/dsrl.py
+index 7556e1e6..90d4f8d9 100644
+--- a/rlinf/models/embodiment/openpi/tasks/dsrl.py
++++ b/rlinf/models/embodiment/openpi/tasks/dsrl.py
+@@ -18,6 +18,7 @@ import dataclasses
+ from typing import Any, Literal, Sequence
+ 
+ import torch
++import torch.nn as nn
+ import torch.nn.functional as F
+ 
+ from rlinf.models.embodiment.base_policy import ForwardType
+@@ -28,10 +29,54 @@ from rlinf.models.embodiment.modules.compact_encoders import (
+ )
+ from rlinf.models.embodiment.modules.gaussian_policy import GaussianPolicy
+ from rlinf.models.embodiment.openpi.env_io import EnvIO
++from rlinf.models.embodiment.openpi.modules import gemma, model as pi0_model
+ from rlinf.models.embodiment.openpi.pi0 import Pi0
+ from rlinf.models.embodiment.openpi.pi0_config import Pi0Config
+ 
+ 
++class CompactPrefixEncoder(nn.Module):
++    """Task-guided FiLM bottleneck over decoupled VLM vision & language prefix pools."""
++
++    def __init__(self, vlm_dim: int = 2048, latent_dim: int = 128):
++        super().__init__()
++        assert latent_dim % 2 == 0, f"latent_dim must be even, got {latent_dim}"
++        half_dim = latent_dim // 2
++        self.vlm_dim = vlm_dim
++        self.latent_dim = latent_dim
++
++        self.vis_norm = nn.LayerNorm(vlm_dim)
++        self.lang_norm = nn.LayerNorm(vlm_dim)
++        self.vis_proj = nn.Sequential(
++            nn.Linear(vlm_dim, half_dim),
++            nn.LayerNorm(half_dim),
++            nn.Tanh(),
++        )
++        self.lang_proj = nn.Sequential(
++            nn.Linear(vlm_dim, half_dim),
++            nn.LayerNorm(half_dim),
++            nn.Tanh(),
++        )
++        self.film_gen = nn.Linear(half_dim, 2 * half_dim)
++        self._init_weights()
++
++    def _init_weights(self) -> None:
++        for m in (self.vis_proj[0], self.lang_proj[0]):
++            nn.init.xavier_normal_(m.weight)
++            nn.init.zeros_(m.bias)
++        nn.init.zeros_(self.film_gen.weight)
++        nn.init.zeros_(self.film_gen.bias)
++
++    def forward(self, vlm_prefix: torch.Tensor) -> torch.Tensor:
++        weight_dtype = self.vis_proj[0].weight.dtype
++        x = vlm_prefix.to(dtype=weight_dtype)
++        h_vis, h_lang = x.chunk(2, dim=-1)
++        z_vis = self.vis_proj(self.vis_norm(h_vis))
++        z_lang = self.lang_proj(self.lang_norm(h_lang))
++        gamma, beta = self.film_gen(z_lang).chunk(2, dim=-1)
++        z_vis_mod = z_vis * (1.0 + gamma) + beta
++        return torch.cat([z_vis_mod, z_lang], dim=-1)
++
++
+ @dataclasses.dataclass(frozen=True)
+ class Pi0DSRLConfig:
+     state_dim: int = 8
+@@ -40,6 +85,8 @@ class Pi0DSRLConfig:
+     image_latent_dim: int = 64
+     state_latent_dim: int = 64
+     hidden_dims: tuple[int, ...] = (128, 128, 128)
++    use_vlm_prefix: bool = False
++    prefix_latent_dim: int = 128
+ 
+ 
+ class Pi0DSRL(EnvIO, Pi0):
+@@ -66,8 +113,30 @@ class Pi0DSRL(EnvIO, Pi0):
+         )
+         cfg = dsrl_cfg or Pi0DSRLConfig()
+         self.dsrl_cfg = cfg
+-        dsrl_dtype = torch.bfloat16
+-        input_dim = cfg.state_latent_dim + cfg.image_latent_dim
++        self.use_vlm_prefix = bool(cfg.use_vlm_prefix)
++
++        if self.use_vlm_prefix:
++            dsrl_dtype = torch.float32
++            vlm_dim = gemma.get_config(config.paligemma_variant).width
++            obs_latent_dim = cfg.prefix_latent_dim
++            self.actor_prefix_encoder = CompactPrefixEncoder(
++                vlm_dim=vlm_dim, latent_dim=obs_latent_dim
++            ).to(dtype=dsrl_dtype)
++            self.critic_prefix_encoder = CompactPrefixEncoder(
++                vlm_dim=vlm_dim, latent_dim=obs_latent_dim
++            ).to(dtype=dsrl_dtype)
++        else:
++            dsrl_dtype = torch.bfloat16
++            obs_latent_dim = cfg.image_latent_dim
++            self.actor_image_encoder = LightweightImageEncoder64(
++                num_images=1, latent_dim=cfg.image_latent_dim, image_size=64
++            ).to(dtype=dsrl_dtype)
++            self.critic_image_encoder = LightweightImageEncoder64(
++                num_images=1, latent_dim=cfg.image_latent_dim, image_size=64
++            ).to(dtype=dsrl_dtype)
++
++        self.dsrl_dtype = dsrl_dtype
++        input_dim = cfg.state_latent_dim + obs_latent_dim
+         self.dsrl_action_noise_net = GaussianPolicy(
+             input_dim=input_dim,
+             output_dim=cfg.action_noise_dim,
+@@ -76,21 +145,15 @@ class Pi0DSRL(EnvIO, Pi0):
+             high=None,
+             action_horizon=self.action_horizon,
+         ).to(dtype=dsrl_dtype)
+-        self.actor_image_encoder = LightweightImageEncoder64(
+-            num_images=1, latent_dim=cfg.image_latent_dim, image_size=64
+-        ).to(dtype=dsrl_dtype)
+         self.actor_state_encoder = CompactStateEncoder(
+             state_dim=cfg.state_dim, hidden_dim=cfg.state_latent_dim
+         ).to(dtype=dsrl_dtype)
+-        self.critic_image_encoder = LightweightImageEncoder64(
+-            num_images=1, latent_dim=cfg.image_latent_dim, image_size=64
+-        ).to(dtype=dsrl_dtype)
+         self.critic_state_encoder = CompactStateEncoder(
+             state_dim=cfg.state_dim, hidden_dim=cfg.state_latent_dim
+         ).to(dtype=dsrl_dtype)
+         self.q_head = CompactMultiQHead(
+             state_dim=cfg.state_latent_dim,
+-            image_dim=cfg.image_latent_dim,
++            image_dim=obs_latent_dim,
+             action_dim=cfg.action_noise_dim,
+             hidden_dims=cfg.hidden_dims,
+             num_q_heads=cfg.num_q_heads,
+@@ -101,13 +164,80 @@ class Pi0DSRL(EnvIO, Pi0):
+     @property
+     def _no_split_modules(self) -> list[str] | None:
+         names = super()._no_split_modules or []
++        enc_cls = (
++            "CompactPrefixEncoder"
++            if self.use_vlm_prefix
++            else "LightweightImageEncoder64"
++        )
+         return list(names) + [
+             "GaussianPolicy",
+             "CompactMultiQHead",
+-            "LightweightImageEncoder64",
++            enc_cls,
+             "CompactStateEncoder",
+         ]
+ 
++    def _pool_vlm_prefix(
++        self,
++        prefix_out: torch.Tensor,
++        prefix_mask: torch.Tensor,
++        prep_obs: pi0_model.Observation,
++    ) -> torch.Tensor:
++        prompt_len = (
++            prep_obs.tokenized_prompt.shape[1]
++            if prep_obs.tokenized_prompt is not None
++            else 0
++        )
++        img_len = prefix_out.shape[1] - prompt_len
++        vis_mask = prefix_mask[:, :img_len].unsqueeze(-1).float()
++        h_vis = (prefix_out[:, :img_len].float() * vis_mask).sum(
++            dim=1
++        ) / vis_mask.sum(dim=1).clamp(min=1.0)
++        if prompt_len > 0:
++            lang_mask = prefix_mask[:, img_len:].unsqueeze(-1).float()
++            h_lang = (prefix_out[:, img_len:].float() * lang_mask).sum(
++                dim=1
++            ) / lang_mask.sum(dim=1).clamp(min=1.0)
++        else:
++            h_lang = torch.zeros_like(h_vis)
++        return torch.cat([h_vis, h_lang], dim=-1).to(dtype=torch.bfloat16)
++
++    @torch.no_grad()
++    def extract_vlm_prefix(self, env_obs: dict[str, Any]) -> torch.Tensor:
++        observation = self.env_obs_to_observation(env_obs)
++        prep_obs = pi0_model.preprocess_observation(observation, train=False)
++        prefix_out, prefix_mask, _ = self.build_prefix_cache(prep_obs)
++        return self._pool_vlm_prefix(prefix_out, prefix_mask, prep_obs)
++
++    def _sample_actions_from_cache(
++        self,
++        prep_obs: pi0_model.Observation,
++        prefix_mask: torch.Tensor,
++        kv_cache: tuple,
++        *,
++        noise: torch.Tensor,
++    ) -> torch.Tensor:
++        dt = -1.0 / self.num_steps
++        B = prep_obs.state.shape[0]
++        device = prep_obs.state.device
++        x_t = noise
++        t = 1.0
++        if self._config.pytorch_numerics:
++            t = torch.tensor(t, device=device, dtype=torch.float32)
++            dt = torch.tensor(dt, device=device, dtype=torch.float32)
++        while t >= -dt / 2:
++            t_tensor = (
++                t.expand(B)
++                if self._config.pytorch_numerics
++                else torch.full((B,), t, device=device, dtype=torch.float32)
++            )
++            suffix_out_act = self.run_suffix(
++                prep_obs, x_t, t_tensor, kv_cache, prefix_mask
++            )
++            v_t = self.velocity_from_suffix(suffix_out_act)
++            x_t = x_t + dt * v_t
++            t = t + dt
++        return x_t
++
+     def _normalize_dsrl_obs(self, obs: dict[str, Any]) -> dict[str, Any]:
+         if "images" in obs:
+             return obs
+@@ -132,15 +262,25 @@ class Pi0DSRL(EnvIO, Pi0):
+         )
+         return (resized * 2.0 - 1.0).unsqueeze(1)
+ 
+-    def _preprocess_states(self, states):
++    def _preprocess_states(self, states, dtype: torch.dtype = torch.bfloat16):
+         if states.dim() > 2:
+             states = states.reshape(states.shape[0], -1)
+-        return states.to(torch.bfloat16)
++        return states.to(dtype)
+ 
+     def _actor_features(self, obs: dict[str, Any], train: bool = False):
++        if self.use_vlm_prefix:
++            device = next(self.actor_prefix_encoder.parameters()).device
++            vlm_prefix = obs["vlm_prefix"].to(device=device, dtype=torch.float32)
++            states = self._preprocess_states(obs["states"], dtype=torch.float32).to(
++                device=device
++            )
++            prefix_features = self.actor_prefix_encoder(vlm_prefix)
++            state_features = self.actor_state_encoder(states)
++            return torch.cat([state_features, prefix_features], dim=-1)
++
+         obs = self._normalize_dsrl_obs(obs)
+         images = self._preprocess_dsrl_images(obs["images"], train=train)
+-        states = self._preprocess_states(obs["states"])
++        states = self._preprocess_states(obs["states"], dtype=torch.bfloat16)
+         device = next(self.actor_image_encoder.parameters()).device
+         images = images.to(device=device, dtype=torch.bfloat16)
+         states = states.to(device=device, dtype=torch.bfloat16)
+@@ -156,6 +296,43 @@ class Pi0DSRL(EnvIO, Pi0):
+         **kwargs,
+     ) -> tuple[torch.Tensor, dict[str, Any]]:
+         del kwargs
++        if self.use_vlm_prefix:
++            observation = self.env_obs_to_observation(env_obs)
++            prep_obs = pi0_model.preprocess_observation(observation, train=False)
++            prefix_out, prefix_mask, kv_cache = self.build_prefix_cache(prep_obs)
++            vlm_prefix = self._pool_vlm_prefix(prefix_out, prefix_mask, prep_obs)
++            dsrl_obs = {"vlm_prefix": vlm_prefix, "states": env_obs["states"]}
++            noise_actions, noise_logprob, _ = self.sac_forward(
++                obs=dsrl_obs, train=False, mode=mode
++            )
++            noise = noise_actions.to(dtype=torch.float32)
++            if noise.shape[-1] != self.action_dim:
++                pad = self.action_dim - noise.shape[-1]
++                noise = (
++                    noise[..., : self.action_dim]
++                    if pad < 0
++                    else F.pad(noise, (0, pad))
++                )
++            model_actions = self._sample_actions_from_cache(
++                prep_obs, prefix_mask, kv_cache, noise=noise
++            )
++            actions = self.decode_actions(model_actions, observation.state)
++            B = actions.shape[0]
++            forward_inputs: dict[str, Any] = {
++                "action": noise_actions,
++                "model_action": model_actions.reshape(B, -1).contiguous(),
++            }
++            if mode == "train":
++                forward_inputs["curr_vlm_prefix"] = (
++                    vlm_prefix.detach().cpu().contiguous()
++                )
++            return actions, {
++                "prev_logprobs": noise_logprob,
++                "prev_values": None,
++                "forward_inputs": forward_inputs,
++                "model_actions": model_actions,
++            }
++
+         dsrl_obs = {"images": [env_obs["main_images"]], "states": env_obs["states"]}
+         noise_actions, noise_logprob, _ = self.sac_forward(
+             obs=dsrl_obs, train=False, mode=mode
+@@ -170,12 +347,12 @@ class Pi0DSRL(EnvIO, Pi0):
+                 noise = F.pad(noise, (0, pad))
+         actions, result = self._predict_eval(observation, noise=noise)
+         result["prev_logprobs"] = noise_logprob
+-        # SAC trains on noise, not the decoded env action. Keep the unflattened
+-        # [B, H, noise_dim] tensor so ``sac_q_forward`` can take ``actions[:, 0]``.
+         result["forward_inputs"]["action"] = noise_actions
+         return actions, result
+ 
+     def forward(self, forward_type: ForwardType = ForwardType.SAC, **kwargs):
++        if kwargs.pop("extract_prefix", False):
++            return self.extract_vlm_prefix(kwargs["env_obs"])
+         if forward_type == ForwardType.SAC:
+             return self.sac_forward(**kwargs)
+         if forward_type == ForwardType.SAC_Q:
+@@ -213,9 +390,26 @@ class Pi0DSRL(EnvIO, Pi0):
+             obs = data.get("obs", data) if data is not None else kwargs.get("obs", {})
+         if actions is None:
+             actions = kwargs.get("actions")
++
++        if self.use_vlm_prefix:
++            device = next(self.critic_prefix_encoder.parameters()).device
++            vlm_prefix = obs["vlm_prefix"].to(device=device, dtype=torch.float32)
++            states = self._preprocess_states(obs["states"], dtype=torch.float32).to(
++                device=device
++            )
++            actions = actions.to(device=device, dtype=torch.float32)
++            prefix_features = self.critic_prefix_encoder(vlm_prefix)
++            state_features = self.critic_state_encoder(states)
++            if detach_encoder:
++                prefix_features = prefix_features.detach()
++                state_features = state_features.detach()
++            if actions.dim() == 3:
++                actions = actions[:, 0, :]
++            return self.q_head(state_features, prefix_features, actions)
++
+         obs = self._normalize_dsrl_obs(obs)
+         images = self._preprocess_dsrl_images(obs["images"], train=train)
+-        states = self._preprocess_states(obs["states"])
++        states = self._preprocess_states(obs["states"], dtype=torch.bfloat16)
+         device = next(self.critic_image_encoder.parameters()).device
+         images = images.to(device=device, dtype=torch.bfloat16)
+         states = states.to(device=device, dtype=torch.bfloat16)
+diff --git a/rlinf/workers/actor/fsdp_sac_policy_worker.py b/rlinf/workers/actor/fsdp_sac_policy_worker.py
+index c986e2bd..607236ee 100644
+--- a/rlinf/workers/actor/fsdp_sac_policy_worker.py
++++ b/rlinf/workers/actor/fsdp_sac_policy_worker.py
+@@ -23,7 +23,7 @@ from omegaconf import DictConfig
+ from torch.utils.data import DataLoader
+ 
+ from rlinf.config import SupportedModel
+-from rlinf.data.schema.embodied_types import Trajectory
++from rlinf.data.schema.embodied_types import Trajectory, decode_prompt_bytes
+ from rlinf.data.storage.replay import (
+     PreloadReplayBufferDataset,
+     ReplayBufferDataset,
+@@ -117,11 +117,19 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+             self.target_model_initialized = True
+ 
+         self.use_dsrl = _openpi_is_dsrl(self.cfg)
++        self.use_vlm_prefix_dsrl = self.use_dsrl and bool(
++            (self.cfg.actor.model.get("openpi", {}) or {}).get("use_vlm_prefix", False)
++        )
+         use_dsrl = self.use_dsrl
+         if use_dsrl:
+             # DSRL: separate actor/critic encoders into different optimizer groups
+             param_filters = {
+-                "critic": ["critic_image_encoder", "critic_state_encoder", "q_head"]
++                "critic": [
++                    "critic_image_encoder",
++                    "critic_prefix_encoder",
++                    "critic_state_encoder",
++                    "q_head",
++                ]
+             }
+         else:
+             param_filters = {"critic": ["encoders", "encoder", "q_head", "state_proj"]}
+@@ -144,7 +152,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+             initial_alpha=self.cfg.algorithm.entropy_tuning.get("initial_alpha", 0.01),
+             alpha_type=alpha_type,
+             device=self.device,
+-            dtype=self.torch_dtype,
++            dtype=torch.float32,
+             num_temperatures=len(self._rollout_geometry.layout.specs),
+         )
+         if alpha_type != "fixed_alpha":
+@@ -321,6 +329,60 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+                         )
+                         target_param.data.copy_(shadow.to(target_param.data.dtype))
+ 
++    def _convert_trajectories_to_vlm_prefix(self, traj_list: list[Trajectory]) -> None:
++        if self.is_weight_offloaded:
++            self.load_param_and_grad(self.device)
++            self.is_weight_offloaded = False
++        with torch.no_grad():
++            for traj in traj_list:
++                curr_prefix = traj.forward_inputs.pop("curr_vlm_prefix")
++                T, B, _ = curr_prefix.shape
++                next_prefix = torch.empty_like(curr_prefix)
++                if T > 1:
++                    next_prefix[:-1] = curr_prefix[1:]
++                need_compute = torch.zeros((T, B), dtype=torch.bool)
++                need_compute[-1, :] = True
++                if T > 1:
++                    state_diff = (
++                        traj.next_obs["states"][:-1] != traj.curr_obs["states"][1:]
++                    ).any(dim=-1)
++                    if "prompt_bytes" in traj.next_obs and "prompt_bytes" in traj.curr_obs:
++                        prompt_diff = (
++                            traj.next_obs["prompt_bytes"][:-1]
++                            != traj.curr_obs["prompt_bytes"][1:]
++                        ).any(dim=-1)
++                        need_compute[:-1] = state_diff | prompt_diff
++                    else:
++                        need_compute[:-1] = state_diff
++                t_idx, b_idx = torch.nonzero(need_compute, as_tuple=True)
++                total_needed = int(t_idx.numel())
++                for start in range(0, total_needed, 32):
++                    ts = t_idx[start : start + 32]
++                    bs = b_idx[start : start + 32]
++                    sub_obs = {
++                        "main_images": traj.next_obs["main_images"][ts, bs],
++                        "states": traj.next_obs["states"][ts, bs],
++                        "task_descriptions": decode_prompt_bytes(
++                            traj.next_obs["prompt_bytes"][ts, bs]
++                        ),
++                    }
++                    if "wrist_images" in traj.next_obs:
++                        sub_obs["wrist_images"] = traj.next_obs["wrist_images"][ts, bs]
++                    computed = self.model(
++                        forward_type=ForwardType.SAC,
++                        extract_prefix=True,
++                        env_obs=sub_obs,
++                    )
++                    next_prefix[ts, bs] = computed.detach().cpu()
++                traj.curr_obs = {
++                    "vlm_prefix": curr_prefix.cpu().contiguous(),
++                    "states": traj.curr_obs["states"].cpu().contiguous(),
++                }
++                traj.next_obs = {
++                    "vlm_prefix": next_prefix.cpu().contiguous(),
++                    "states": traj.next_obs["states"].cpu().contiguous(),
++                }
++
+     @Worker.timer("actor/recv_traj")
+     async def recv_rollout_trajectories(self, input_channel) -> None:
+         """
+@@ -339,6 +401,9 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+             trajectory: Trajectory = await input_channel.get(async_op=True).async_wait()
+             recv_list.append(trajectory)
+ 
++        if self.use_vlm_prefix_dsrl:
++            self._convert_trajectories_to_vlm_prefix(recv_list)
++
+         self.replay_buffer.add_trajectories(recv_list)
+ 
+         if self.demo_buffer is not None:
+@@ -358,19 +423,22 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+         bootstrap_type = self.cfg.algorithm.get("bootstrap_type", "standard")
+         agg_q = self.cfg.algorithm.get("agg_q", "min")
+         use_dsrl = _openpi_is_dsrl(self.cfg)
++        backup_dtype = (
++            torch.float32 if self.use_vlm_prefix_dsrl else self.torch_dtype
++        )
+         gamma = self._env_values("gamma", batch.get("env_index"), torch.float32)
+         if use_dsrl:
+             num_action_chunks = self.cfg.actor.model.get("num_action_chunks", 1)
+             discount = gamma**num_action_chunks
+-            rewards_for_bootstrap = batch["rewards"][:, 0:1].to(self.torch_dtype)
++            rewards_for_bootstrap = batch["rewards"][:, 0:1].to(backup_dtype)
+         else:
+             discount = gamma
+             rewards_for_bootstrap = (
+-                batch["rewards"].sum(dim=-1, keepdim=True).to(self.torch_dtype)
++                batch["rewards"].sum(dim=-1, keepdim=True).to(backup_dtype)
+             )
+         if isinstance(discount, torch.Tensor):
+-            discount = discount.to(self.torch_dtype)
+-        terminations = batch["terminations"].to(self.torch_dtype)
++            discount = discount.to(backup_dtype)
++        terminations = batch["terminations"].to(backup_dtype)
+ 
+         curr_obs = batch["curr_obs"]
+         next_obs = batch["next_obs"]
+@@ -429,7 +497,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+                         ).detach()
+                         * next_state_log_pi
+                     )
+-                    qf_next_target = qf_next_target.to(dtype=self.torch_dtype)
++                    qf_next_target = qf_next_target.to(dtype=backup_dtype)
+                 if bootstrap_type == "always":
+                     target_q_values = (
+                         rewards_for_bootstrap + discount * qf_next_target
+@@ -472,7 +540,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+                     - self.entropy_temp.sample_alpha(batch.get("env_index")).detach()
+                     * next_state_log_pi
+                 )
+-                qf_next = qf_next.to(dtype=self.torch_dtype)
++                qf_next = qf_next.to(dtype=backup_dtype)
+ 
+             if bootstrap_type == "always":
+                 target_q_values = rewards_for_bootstrap + discount * qf_next  # [bsz, 1]
+@@ -861,14 +929,19 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+             load_base_path, "sac_components/target_model"
+         )
+         target_model_state_dict = torch.load(
+-            os.path.join(target_model_load_path, f"checkpoint_rank_{self._rank}.pt")
++            os.path.join(target_model_load_path, f"checkpoint_rank_{self._rank}.pt"),
++            map_location="cpu",
+         )
+         self._strategy.load_model_with_state_dict(
+             self.target_model,
+             target_model_state_dict,
+-            cpu_offload=False,
++            cpu_offload=True,
+             full_state_dict=True,
+         )
++        del target_model_state_dict
++        if self.use_dsrl:
++            self._init_target_shadow()
++        clear_memory(sync=True)
+ 
+         # load replay buffer
+         buffer_load_path = os.path.join(

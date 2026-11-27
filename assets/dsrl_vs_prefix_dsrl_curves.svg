@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 360" width="1140" height="360">
+<rect width="100%" height="100%" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<text x="28" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0f172a">Training Dynamics on LIBERO-Spatial (10 Tasks): Vanilla DSRL vs. Prefix-DSRL (Ours)</text>
+<line x1="765" y1="28" x2="793" y2="28" stroke="#dc2626" stroke-width="2.8" stroke-dasharray="6,3"/>
+<text x="800" y="33" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#334155">Vanilla DSRL (Steps 1–67)</text>
+<line x1="965" y1="28" x2="993" y2="28" stroke="#1d4ed8" stroke-width="2.8"/>
+<text x="1000" y="33" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#334155">Prefix-DSRL (Steps 1–80)</text>
+<text x="213.0" y="64" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Critic TD Loss (↓ Lower is Better)</text>
+<rect x="58" y="78" width="310" height="225" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<line x1="58" y1="303.0" x2="368" y2="303.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="50" y="307.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.0</text>
+<line x1="58" y1="262.1" x2="368" y2="262.1" stroke="#e2e8f0" stroke-width="1"/>
+<text x="50" y="266.1" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.1</text>
+<line x1="58" y1="221.2" x2="368" y2="221.2" stroke="#e2e8f0" stroke-width="1"/>
+<text x="50" y="225.2" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.2</text>
+<line x1="58" y1="180.3" x2="368" y2="180.3" stroke="#e2e8f0" stroke-width="1"/>
+<text x="50" y="184.3" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.3</text>
+<line x1="58" y1="139.4" x2="368" y2="139.4" stroke="#e2e8f0" stroke-width="1"/>
+<text x="50" y="143.4" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.4</text>
+<line x1="58" y1="98.5" x2="368" y2="98.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="50" y="102.5" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.5</text>
+<line x1="58.0" y1="78" x2="58.0" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="58.0" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0</text>
+<line x1="133.6" y1="78" x2="133.6" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="133.6" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">20</text>
+<line x1="209.2" y1="78" x2="209.2" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="209.2" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">40</text>
+<line x1="284.8" y1="78" x2="284.8" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="284.8" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">60</text>
+<line x1="360.4" y1="78" x2="360.4" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="360.4" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">80</text>
+<text x="213.0" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#475569">Global Step</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3" points="95.8,251.0 99.6,300.8 103.4,298.9 107.1,300.3 110.9,300.3 114.7,298.9 118.5,298.1 122.3,297.7 126.0,292.0 129.8,296.0 133.6,296.5 137.4,272.3 141.2,289.5 145.0,288.7 148.7,282.5 152.5,252.3 156.3,267.4 160.1,260.9 163.9,244.5 167.6,224.0 171.4,199.5 175.2,182.7 179.0,145.1 182.8,145.1 186.5,154.1 190.3,148.8 194.1,160.2 197.9,151.2 201.7,90.3 205.4,153.7 209.2,145.1 213.0,149.6 216.8,139.4 220.6,133.6 224.3,131.6 228.1,142.6 231.9,139.8 235.7,94.4 239.5,139.8 243.2,131.2 247.0,116.0 250.8,123.0 254.6,126.7 258.4,136.1 262.1,98.9 265.9,109.1 269.7,87.0 273.5,94.8 277.3,88.6 281.0,78.0 284.8,114.0 288.6,89.0 292.4,93.5 296.2,102.1 300.0,116.5 303.7,106.2 307.5,87.0 311.3,114.0"/>
+<polyline fill="none" stroke="#1d4ed8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="95.8,260.0 99.6,295.2 103.4,283.4 107.1,287.9 110.9,286.2 114.7,289.1 118.5,291.5 122.3,293.6 126.0,290.3 129.8,287.0 133.6,278.0 137.4,281.3 141.2,282.5 145.0,279.7 148.7,282.5 152.5,251.5 156.3,260.5 160.1,265.0 163.9,271.5 167.6,276.8 171.4,269.0 175.2,281.3 179.0,279.7 182.8,280.1 186.5,281.7 190.3,285.0 194.1,283.8 197.9,285.4 201.7,280.1 205.4,286.6 209.2,281.3 213.0,287.5 216.8,283.4 220.6,283.0 224.3,289.1 228.1,289.9 231.9,289.1 235.7,292.0 239.5,293.2 243.2,277.6 247.0,285.8 250.8,289.5 254.6,286.2 258.4,291.5 262.1,282.1 265.9,275.6 269.7,287.0 273.5,287.5 277.3,289.1 281.0,291.1 284.8,286.2 288.6,291.5 292.4,286.6 296.2,289.9 300.0,289.1 303.7,276.8 307.5,284.2 311.3,277.2 315.1,285.8 318.9,283.8 322.6,286.6 326.4,285.8 330.2,284.6 334.0,283.4 337.8,288.3 341.5,272.7 345.3,285.4 349.1,288.7 352.9,286.6 356.7,287.9 360.4,288.3"/>
+<circle cx="311.3" cy="114.0" r="3.8" fill="#dc2626"/>
+<circle cx="360.4" cy="288.3" r="3.8" fill="#1d4ed8"/>
+<text x="247.0" y="104.8" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#dc2626">Vanilla: 0.457</text>
+<text x="352.9" y="272.6" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d4ed8">Prefix-DSRL: 0.036 (-92%)</text>
+<text x="583.0" y="64" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">SAC Entropy Temp α (bf16 Lock vs FP32)</text>
+<rect x="428" y="78" width="310" height="225" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<line x1="428" y1="303.0" x2="738" y2="303.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="420" y="307.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.0</text>
+<line x1="428" y1="263.9" x2="738" y2="263.9" stroke="#e2e8f0" stroke-width="1"/>
+<text x="420" y="267.9" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.2</text>
+<line x1="428" y1="224.7" x2="738" y2="224.7" stroke="#e2e8f0" stroke-width="1"/>
+<text x="420" y="228.7" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.4</text>
+<line x1="428" y1="185.6" x2="738" y2="185.6" stroke="#e2e8f0" stroke-width="1"/>
+<text x="420" y="189.6" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.6</text>
+<line x1="428" y1="146.5" x2="738" y2="146.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="420" y="150.5" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0.8</text>
+<line x1="428" y1="107.3" x2="738" y2="107.3" stroke="#e2e8f0" stroke-width="1"/>
+<text x="420" y="111.3" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">1.0</text>
+<line x1="428.0" y1="78" x2="428.0" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="428.0" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0</text>
+<line x1="503.6" y1="78" x2="503.6" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="503.6" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">20</text>
+<line x1="579.2" y1="78" x2="579.2" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="579.2" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">40</text>
+<line x1="654.8" y1="78" x2="654.8" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="654.8" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">60</text>
+<line x1="730.4" y1="78" x2="730.4" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="730.4" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">80</text>
+<text x="583.0" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#475569">Global Step</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3" points="465.8,107.3 469.6,107.3 473.4,107.3 477.1,107.3 480.9,107.3 484.7,107.3 488.5,107.3 492.3,107.3 496.0,107.3 499.8,107.3 503.6,107.3 507.4,107.3 511.2,107.3 515.0,107.3 518.7,107.3 522.5,107.3 526.3,107.3 530.1,107.3 533.9,107.3 537.6,107.3 541.4,107.3 545.2,107.3 549.0,107.3 552.8,107.3 556.5,107.3 560.3,107.3 564.1,107.3 567.9,107.3 571.7,107.3 575.4,107.3 579.2,107.3 583.0,107.3 586.8,107.3 590.6,107.3 594.3,107.3 598.1,107.3 601.9,107.3 605.7,107.3 609.5,107.3 613.2,107.3 617.0,107.3 620.8,107.3 624.6,107.3 628.4,107.3 632.1,107.3 635.9,107.3 639.7,107.3 643.5,107.3 647.3,107.3 651.0,107.3 654.8,107.3 658.6,107.3 662.4,107.3 666.2,107.3 670.0,107.3 673.7,107.3 677.5,107.3 681.3,107.3"/>
+<polyline fill="none" stroke="#1d4ed8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="465.8,285.2 469.6,288.1 473.4,290.5 477.1,292.2 480.9,293.8 484.7,295.0 488.5,296.0 492.3,296.7 496.0,297.3 499.8,298.1 503.6,298.5 507.4,298.9 511.2,299.3 515.0,299.7 518.7,300.1 522.5,300.3 526.3,300.5 530.1,300.7 533.9,300.8 537.6,301.0 541.4,301.1 545.2,301.3 549.0,301.4 552.8,301.5 556.5,301.6 560.3,301.7 564.1,301.8 567.9,301.8 571.7,301.9 575.4,302.0 579.2,302.1 583.0,302.1 586.8,302.2 590.6,302.2 594.3,302.3 598.1,302.3 601.9,302.4 605.7,302.4 609.5,302.4 613.2,302.5 617.0,302.5 620.8,302.5 624.6,302.6 628.4,302.6 632.1,302.6 635.9,302.6 639.7,302.6 643.5,302.6 647.3,302.6 651.0,302.7 654.8,302.7 658.6,302.7 662.4,302.7 666.2,302.7 670.0,302.7 673.7,302.7 677.5,302.7 681.3,302.7 685.1,302.7 688.9,302.7 692.6,302.7 696.4,302.7 700.2,302.7 704.0,302.7 707.8,302.7 711.5,302.7 715.3,302.8 719.1,302.8 722.9,302.8 726.7,302.8 730.4,302.8"/>
+<circle cx="681.3" cy="107.3" r="3.8" fill="#dc2626"/>
+<circle cx="730.4" cy="302.8" r="3.8" fill="#1d4ed8"/>
+<text x="609.5" y="93.4" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#dc2626">Locked at 1.000 (bf16 ULP)</text>
+<text x="722.9" y="275.3" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d4ed8">0.091 → 0.0012</text>
+<text x="953.0" y="64" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e293b">Actor Policy Entropy (Convergence)</text>
+<rect x="798" y="78" width="310" height="225" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<line x1="798" y1="294.0" x2="1108" y2="294.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="790" y="298.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">-20</text>
+<line x1="798" y1="249.0" x2="1108" y2="249.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="790" y="253.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">-10</text>
+<line x1="798" y1="204.0" x2="1108" y2="204.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="790" y="208.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0</text>
+<line x1="798" y1="159.0" x2="1108" y2="159.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="790" y="163.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">10</text>
+<line x1="798" y1="114.0" x2="1108" y2="114.0" stroke="#e2e8f0" stroke-width="1"/>
+<text x="790" y="118.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">20</text>
+<line x1="798.0" y1="78" x2="798.0" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="798.0" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">0</text>
+<line x1="873.6" y1="78" x2="873.6" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="873.6" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">20</text>
+<line x1="949.2" y1="78" x2="949.2" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="949.2" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">40</text>
+<line x1="1024.8" y1="78" x2="1024.8" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="1024.8" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">60</text>
+<line x1="1100.4" y1="78" x2="1100.4" y2="303" stroke="#e2e8f0" stroke-width="1"/>
+<text x="1100.4" y="319" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">80</text>
+<text x="953.0" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#475569">Global Step</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3" points="835.8,105.8 839.6,105.7 843.4,105.7 847.1,105.7 850.9,105.7 854.7,105.8 858.5,105.7 862.3,105.7 866.0,105.7 869.8,105.8 873.6,105.7 877.4,105.7 881.2,105.7 885.0,105.7 888.7,105.7 892.5,105.7 896.3,105.7 900.1,105.7 903.9,105.7 907.6,105.7 911.4,105.7 915.2,105.8 919.0,105.7 922.8,105.7 926.5,105.7 930.3,105.7 934.1,105.7 937.9,105.7 941.7,105.7 945.4,105.7 949.2,105.7 953.0,105.7 956.8,105.7 960.6,105.7 964.3,105.7 968.1,105.7 971.9,105.7 975.7,105.7 979.5,105.7 983.2,105.7 987.0,105.7 990.8,105.7 994.6,105.7 998.4,105.7 1002.1,105.7 1005.9,105.7 1009.7,105.7 1013.5,105.7 1017.3,105.7 1021.0,105.7 1024.8,105.7 1028.6,105.7 1032.4,105.7 1036.2,105.7 1040.0,105.7 1043.7,105.7 1047.5,105.7 1051.3,105.7"/>
+<polyline fill="none" stroke="#1d4ed8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="835.8,105.7 839.6,105.9 843.4,106.8 847.1,111.8 850.9,111.8 854.7,111.2 858.5,112.2 862.3,113.4 866.0,115.0 869.8,116.8 873.6,120.7 877.4,123.5 881.2,127.2 885.0,130.6 888.7,135.0 892.5,137.7 896.3,145.6 900.1,151.9 903.9,155.8 907.6,166.0 911.4,164.5 915.2,167.0 919.0,169.2 922.8,175.9 926.5,178.6 930.3,180.8 934.1,186.0 937.9,187.4 941.7,188.8 945.4,195.7 949.2,196.3 953.0,198.7 956.8,201.4 960.6,205.0 964.3,209.2 968.1,211.9 971.9,213.1 975.7,214.7 979.5,218.6 983.2,220.3 987.0,224.5 990.8,228.3 994.6,233.5 998.4,237.5 1002.1,240.1 1005.9,240.5 1009.7,243.4 1013.5,249.9 1017.3,253.6 1021.0,255.7 1024.8,260.6 1028.6,257.6 1032.4,260.4 1036.2,259.5 1040.0,262.6 1043.7,270.9 1047.5,275.1 1051.3,274.3 1055.1,271.8 1058.9,271.4 1062.6,273.3 1066.4,271.9 1070.2,271.5 1074.0,273.5 1077.8,272.9 1081.5,274.8 1085.3,272.2 1089.1,275.8 1092.9,276.3 1096.7,276.5 1100.4,275.2"/>
+<circle cx="1051.3" cy="105.7" r="3.8" fill="#dc2626"/>
+<circle cx="1100.4" cy="275.2" r="3.8" fill="#1d4ed8"/>
+<text x="979.5" y="90.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#dc2626">Frozen at 21.84</text>
+<text x="1092.9" y="257.2" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d4ed8">Converged to -15.83</text>
+</svg>

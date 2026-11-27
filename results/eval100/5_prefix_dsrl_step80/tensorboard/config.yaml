@@ -1,0 +1,114 @@
+env:
+  eval:
+    env_type: libero
+    task_suite_name: libero_spatial
+    total_num_envs: 10
+    auto_reset: true
+    ignore_terminations: true
+    max_steps_per_rollout_epoch: 240
+    max_episode_steps: 240
+    use_rel_reward: true
+    use_step_penalty: false
+    reward_coef: 1.0
+    reset_gripper_open: true
+    is_eval: true
+    seed: 0
+    group_size: 1
+    use_fixed_reset_state_ids: true
+    use_ordered_reset_state_ids: true
+    specific_reset_id: null
+    video_cfg:
+      save_video: false
+      info_on_video: true
+      video_base_dir: /root/autodl-tmp/logs/eval100_prefix_dsrl_step80/video/eval
+    init_params:
+      camera_heights: 256
+      camera_widths: 256
+    rollout_epoch: 10
+    early_stop_on_done: false
+  group_name: EnvGroup
+  enable_offload: false
+rollout:
+  model:
+    model_type: openpi
+    precision: null
+    pi05: true
+    is_lora: false
+    lora_rank: 32
+    num_action_chunks: 5
+    action_dim: 7
+    use_proprio: true
+    num_steps: 3
+    add_value_head: false
+    openpi:
+      task: dsrl
+      config_name: pi05_libero
+      num_images_in_input: 2
+      noise_level: 0.5
+      action_chunk: 5
+      num_steps: 3
+      train_expert_only: true
+      action_env_dim: 7
+      noise_method: reinflow
+      add_value_head: false
+      value_after_vlm: false
+      value_vlm_mode: mean_token
+      detach_critic_input: true
+      model_action_dim: 32
+      paligemma_variant: gemma_2b
+      action_expert_variant: gemma_300m
+      max_token_len: 200
+      torch_compile: false
+      use_dsrl: true
+      dsrl_state_dim: 8
+      dsrl_action_noise_dim: 32
+      dsrl_num_q_heads: 10
+      dsrl_image_latent_dim: 64
+      dsrl_state_latent_dim: 64
+      dsrl_hidden_dims:
+      - 128
+      - 128
+      - 128
+      use_vlm_prefix: true
+      dsrl_prefix_latent_dim: 128
+    model_path: /root/autodl-tmp/models/RLinf-Pi05-LIBERO-SFT
+    add_q_head: true
+    q_head_type: default
+  group_name: RolloutGroup
+  rollout_backend: huggingface
+  recompute_logprobs: false
+  unnorm_key: libero_10
+  enable_offload: false
+  pipeline_stage_num: 1
+  collect_transitions: false
+  collect_prev_infos: false
+cluster:
+  num_nodes: 1
+  component_placement:
+    env, rollout: 0
+  tracer:
+    enable: false
+runner:
+  task_type: embodied_eval
+  only_eval: true
+  max_epochs: 1
+  max_steps: -1
+  val_check_interval: -1
+  save_interval: -1
+  resume_dir: null
+  ckpt_path: /root/autodl-tmp/RLinf/logs/20261124-22:33:43-libero_spatial_prefix_dsrl_pi05_4090/libero_spatial_prefix_dsrl_pi05/checkpoints/global_step_80/actor/model_state_dict/full_weights.pt
+  logger:
+    log_path: /root/autodl-tmp/logs/eval100_prefix_dsrl_step80
+    project_name: rlinf
+    experiment_name: eval100_prefix_dsrl
+    logger_backends:
+    - tensorboard
+  per_worker_log: false
+  per_worker_log_path: null
+  weight_sync_interval: 1
+  overlap_env_bootstrap: false
+algorithm:
+  reward_type: chunk_level
+  logprob_type: chunk_level
+  entropy_type: token_level
+  group_size: 1
